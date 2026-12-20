@@ -12,6 +12,7 @@ import { transactionSearchParams } from "./transaction-search-params";
 
 type TransactionListProps = {
   type: "income" | "expense";
+  canEdit: boolean;
   rows: {
     id: string;
     description: string;
@@ -58,7 +59,7 @@ function RemoveTransactionButton({ id }: { id: string }) {
   );
 }
 
-export function TransactionTable({ type, rows, count, totalPages, filters, categories, clients, projects }: TransactionListProps) {
+export function TransactionTable({ type, canEdit, rows, count, totalPages, filters, categories, clients, projects }: TransactionListProps) {
   const base = type === "income" ? "/income" : "/expenses";
   const exportQuery = transactionSearchParams(filters, 1);
   return (
@@ -132,7 +133,7 @@ export function TransactionTable({ type, rows, count, totalPages, filters, categ
                 {rows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50/80">
                     <td className="px-5 py-3.5">
-                      <Link href={`${base}/${row.id}`} className="font-medium text-slate-900 hover:text-indigo-700">{row.description}</Link>
+                      {canEdit ? <Link href={`${base}/${row.id}`} className="font-medium text-slate-900 hover:text-indigo-700">{row.description}</Link> : <span className="font-medium text-slate-900">{row.description}</span>}
                     </td>
                     <td className="px-5 py-3.5 text-slate-600">{row.categoryName}</td>
                     <td className="px-5 py-3.5">
@@ -142,7 +143,7 @@ export function TransactionTable({ type, rows, count, totalPages, filters, categ
                     <td className="px-5 py-3.5 text-slate-500">{new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${row.occurred_on}T00:00:00Z`))}</td>
                     <td className="px-5 py-3.5"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs capitalize text-slate-600">{row.status}</span></td>
                     <td className={`px-5 py-3.5 text-right font-semibold tabular-nums ${type === "income" ? "text-emerald-700" : "text-slate-900"}`}>{formatUsdMinor(row.amount_minor)}</td>
-                    <td className="px-4 py-3.5 text-right"><RemoveTransactionButton id={row.id} /></td>
+                    <td className="px-4 py-3.5 text-right">{canEdit ? <RemoveTransactionButton id={row.id} /> : null}</td>
                   </tr>
                 ))}
               </tbody>

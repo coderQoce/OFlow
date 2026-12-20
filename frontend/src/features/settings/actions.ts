@@ -44,6 +44,10 @@ export async function updateProfileAction(
   if (parsed.state) return parsed.state;
   const { fullName, avatarUrl } = parsed.data as { fullName: string; avatarUrl?: string };
   const user = await requireCurrentUser();
+  const organization = await getCurrentOrganization(user);
+  if (organization?.role !== "super_admin") {
+    return { ...emptyState, error: "Only a super admin can edit profiles." };
+  }
   const supabase = await createServerSupabaseClient();
   const { error: authError } = await supabase.auth.updateUser({
     data: { full_name: fullName, avatar_url: avatarUrl || null },

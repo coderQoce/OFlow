@@ -36,6 +36,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const access = await requireProjectAccess(id);
   const canManage = access.organization.role === "super_admin" || access.organization.role === "admin";
+  const canEdit = access.organization.role === "super_admin";
   const [clientResult, financeResult, assignmentsResult, membersResult, clientsResult] = await Promise.all([
     access.project.client_id
       ? access.supabase.from("finance_clients").select("id, name").eq("organization_id", access.organization.id).eq("id", access.project.client_id).maybeSingle()
@@ -100,7 +101,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </Card>
         <div className="space-y-5">
           <Card className="p-5"><h2 className="text-sm font-semibold text-slate-900">Project details</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{access.project.description || "No project description yet."}</p>{canManage ? <p className="mt-4 border-t border-slate-100 pt-4 text-sm text-slate-500">Budget: {formatUsdMinor(access.project.budget_minor)}</p> : null}</Card>
-          {canManage ? <Card className="p-5"><h2 className="mb-4 text-sm font-semibold text-slate-900">Project settings</h2><ProjectForm clients={clientsResult.data ?? []} members={memberOptions} initial={{
+          {canEdit ? <Card className="p-5"><h2 className="mb-4 text-sm font-semibold text-slate-900">Project settings</h2><ProjectForm clients={clientsResult.data ?? []} members={memberOptions} initial={{
             id: access.project.id,
             name: access.project.name,
             client_id: access.project.client_id,

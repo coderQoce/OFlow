@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 export default async function CategoriesPage() {
   const { organization, supabase } = await requireFinanceAdmin();
+  const canEdit = organization.role === "super_admin";
   const { data: categories, error } = await supabase.from("finance_categories")
     .select("id, name, type, color").eq("organization_id", organization.id).order("type").order("name");
   if (error) throw new Error(`Could not load categories: ${error.message}`);
@@ -26,7 +27,7 @@ export default async function CategoriesPage() {
             {categories.map((category) => <div key={category.id} className="grid gap-4 p-5 sm:grid-cols-[minmax(150px,1fr)_120px_minmax(240px,1.4fr)] sm:items-center">
               <p className="flex items-center gap-2 font-medium text-slate-900"><span className="size-3 rounded-full" style={{ backgroundColor: category.color }} />{category.name}</p>
               <span className="text-sm capitalize text-slate-500">{category.type}</span>
-              <details><summary className="cursor-pointer text-sm font-medium text-indigo-700">Edit</summary><div className="mt-4"><RecordForm action={saveCategoryAction} initial={{ id: category.id, name: category.name, type: category.type, color: category.color }} fields={fields} submitLabel="Save category" /></div></details>
+              {canEdit ? <details><summary className="cursor-pointer text-sm font-medium text-indigo-700">Edit</summary><div className="mt-4"><RecordForm action={saveCategoryAction} initial={{ id: category.id, name: category.name, type: category.type, color: category.color }} fields={fields} submitLabel="Save category" /></div></details> : null}
             </div>)}
           </div>}
         </Card>

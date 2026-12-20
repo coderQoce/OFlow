@@ -79,7 +79,7 @@ async function AuthenticatedDashboardLayout({ children }: { children: ReactNode 
 function DashboardLayoutFallback() {
   return (
     <div className="min-h-screen bg-slate-50 md:flex" aria-busy="true">
-      <div className="hidden w-64 shrink-0 bg-slate-950 md:block" aria-hidden="true" />
+      <div className="hidden w-64 shrink-0 border-r border-slate-200 bg-white md:block" aria-hidden="true" />
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-7">
         <div className="mx-auto max-w-360 space-y-6">
           <div className="h-12 animate-pulse rounded-xl border border-slate-200 bg-white" />

@@ -53,12 +53,12 @@ export function DashboardShell({ children, organization, user, notifications, un
       <motion.aside
         animate={{ width: collapsed ? 82 : 256 }}
         transition={{ duration: 0.2, ease: "easeOut" }}
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-slate-950 text-slate-300 md:sticky md:top-0 md:h-screen ${
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-slate-200 bg-white text-slate-700 shadow-sm md:sticky md:top-0 md:h-screen ${
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
         style={{ width: collapsed ? 82 : 256 }}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-5">
           <BrandLogo
             href="/dashboard"
             compact={collapsed}
@@ -67,26 +67,26 @@ export function DashboardShell({ children, organization, user, notifications, un
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded-md p-1 text-slate-400 hover:bg-white/10 md:hidden"
+            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 md:hidden"
             aria-label="Close navigation"
           >
             <X size={18} />
           </button>
         </div>
-        <div className={`border-b border-white/10 px-4 py-4 ${collapsed ? "px-3" : ""}`}>
+        <div className={`border-b border-slate-100 px-4 py-4 ${collapsed ? "px-3" : ""}`}>
           {!collapsed ? (
             <>
-              <p className="truncate text-sm font-medium text-white">{organization.name}</p>
+              <p className="truncate text-sm font-semibold text-slate-900">{organization.name}</p>
               <p className="mt-1 text-xs capitalize text-slate-500">{organization.role.replace("_", " ")}</p>
             </>
           ) : (
-            <span className="mx-auto flex size-9 items-center justify-center rounded-lg bg-white/10 text-xs font-semibold text-white" title={organization.name}>
+            <span className="mx-auto flex size-9 items-center justify-center rounded-lg bg-blue-50 text-xs font-semibold text-blue-800" title={organization.name}>
               {organization.name.slice(0, 1).toUpperCase()}
             </span>
           )}
         </div>
         <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3 py-5">
-          {!collapsed ? <p className="mb-3 px-3 text-[10px] font-semibold tracking-[0.16em] text-slate-500 uppercase">Workspace</p> : null}
+          {!collapsed ? <p className="mb-3 px-3 text-[10px] font-semibold tracking-[0.16em] text-slate-400 uppercase">Workspace</p> : null}
           {navigationItems.filter((item) => item.roles.includes(organization.role)).map(({ label, href, icon: Icon }) => {
             const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
             return (
@@ -97,20 +97,20 @@ export function DashboardShell({ children, organization, user, notifications, un
                 onClick={() => setMobileOpen(false)}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
-                  active ? "bg-indigo-500/15 text-white" : "text-slate-400 hover:bg-white/5 hover:text-white"
+                  active ? "bg-blue-50 text-blue-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
                 }`}
               >
-                <Icon size={18} className={active ? "text-indigo-300" : "text-slate-500"} aria-hidden="true" />
+                <Icon size={18} className={active ? "text-blue-700" : "text-slate-400"} aria-hidden="true" />
                 {!collapsed ? <span>{label}</span> : null}
               </Link>
             );
           })}
         </nav>
-        <div className="border-t border-white/10 p-3">
+        <div className="border-t border-slate-100 p-3">
           <button
             type="button"
             onClick={() => setCollapsed((value) => !value)}
-            className="hidden h-10 w-full items-center justify-center gap-3 rounded-lg px-3 text-sm text-slate-400 hover:bg-white/5 hover:text-white md:flex"
+            className="hidden h-10 w-full items-center justify-center gap-3 rounded-lg px-3 text-sm text-slate-500 hover:bg-slate-50 hover:text-slate-900 md:flex"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? <ChevronsRight size={18} /> : <><ChevronsLeft size={18} /><span>Collapse sidebar</span></>}

@@ -332,6 +332,16 @@ export type Database = {
           actual_minor: string;
         }[];
       };
+      get_finance_available_balance: {
+        Args: { target_org_id: string };
+        Returns: {
+          income_minor: string;
+          expense_minor: string;
+          budget_remaining_minor: string;
+          planned_payroll_minor: string;
+          balance_minor: string;
+        }[];
+      };
     };
     Enums: {
       organization_role: "super_admin" | "admin" | "staff" | "user";

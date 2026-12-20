@@ -29,7 +29,11 @@ export default async function ProfileSettingsPage() {
           <h2 className="text-base font-semibold text-slate-900">Profile</h2>
           <p className="mt-1 text-sm text-slate-500">Update how you appear to your team.</p>
         </div>
-        <ProfileSettingsForm fullName={profile?.full_name ?? user.user_metadata.full_name ?? ""} avatarUrl={profile?.avatar_url ?? ""} />
+        {organization?.role === "super_admin" ? (
+          <ProfileSettingsForm fullName={profile?.full_name ?? user.user_metadata.full_name ?? ""} avatarUrl={profile?.avatar_url ?? ""} />
+        ) : (
+          <p className="text-sm text-slate-500">Profile details can only be edited by a super admin.</p>
+        )}
       </Card>
     </div>
   );

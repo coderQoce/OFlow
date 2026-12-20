@@ -35,14 +35,14 @@ export function MemberActions({
   const [statusState, statusAction] = useActionState(updateMemberStatusAction, initialState);
   const [removeState, removeAction] = useActionState(removeMemberAction, initialState);
   const [profileState, profileAction] = useActionState(updateMemberProfileAction, initialState);
-  const canEditTarget = actorUserId !== userId && (
+  const canRemoveTarget = actorUserId !== userId && (
     actorRole === "super_admin" || (actorRole === "admin" && targetRole !== "super_admin")
   );
-  const isSelf = actorUserId === userId;
+  const canEditTarget = actorUserId !== userId && actorRole === "super_admin";
 
   return (
     <div className="space-y-6">
-      {!isSelf ? (
+      {canEditTarget ? (
         <form action={profileAction} className="space-y-3">
           <input type="hidden" name="userId" value={userId} />
           <label htmlFor="member-name" className="block text-sm font-medium text-slate-700">Display name</label>
@@ -90,7 +90,7 @@ export function MemberActions({
         <FormError message={statusState.error} success={statusState.success} />
       </form>
 
-      {canEditTarget ? (
+      {canRemoveTarget ? (
         <form
           action={removeAction}
           onSubmit={(event) => {

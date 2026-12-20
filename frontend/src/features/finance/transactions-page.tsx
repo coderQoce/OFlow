@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { TransactionForm } from "./transaction-form";
@@ -32,6 +33,7 @@ export async function TransactionsPage({ type, searchParams }: Props) {
       <PageHeader eyebrow={income ? "Income" : "Expenses"} title={income ? "Income" : "Expenses"} description={income ? "Track revenue, client payments, and incoming funds." : "Review operating costs and project spending."} actions={<Link href="/invoices" className="text-sm font-medium text-indigo-700 hover:text-indigo-900">View invoices →</Link>} />
       <TransactionTable
         type={type}
+        canEdit={access.organization.role === "super_admin"}
         rows={result.rows}
         count={result.count}
         totalPages={result.totalPages}
@@ -46,6 +48,7 @@ export async function TransactionsPage({ type, searchParams }: Props) {
 
 export async function TransactionEditorPage({ type, id }: { type: "income" | "expense"; id?: string }) {
   const { organization, supabase } = await requireFinanceAdmin();
+  if (id && organization.role !== "super_admin") redirect(type === "income" ? "/income" : "/expenses");
   const today = new Date().toISOString().slice(0, 10);
   const [categoriesResult, clientsResult, projectsResult, transactionResult] = await Promise.all([
     supabase.from("finance_categories").select("id, name").eq("organization_id", organization.id).eq("type", type).order("name"),

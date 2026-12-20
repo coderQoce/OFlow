@@ -48,6 +48,7 @@ export async function saveTransactionAction(
   const { user, organization, supabase } = await requireFinanceAdmin();
   const input = parsed.data;
   const id = input.id || null;
+  if (id && organization.role !== "super_admin") return { error: "Only a super admin can edit transactions." };
   let clientId = input.clientId;
   let categoryName: string = input.type;
 
@@ -154,6 +155,7 @@ export async function softDeleteTransactionAction(
   const parsed = softDeleteTransactionSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return validationError(parsed.error);
   const { user, organization, supabase } = await requireFinanceAdmin();
+  if (organization.role !== "super_admin") return { error: "Only a super admin can edit transactions." };
   const { data, error } = await supabase
     .from("transactions")
     .update({
@@ -177,6 +179,7 @@ export async function saveClientAction(_state: FinanceActionState, formData: For
   if (!parsed.success) return validationError(parsed.error);
   const { user, organization, supabase } = await requireFinanceAdmin();
   const { id, ...input } = parsed.data;
+  if (id && organization.role !== "super_admin") return { error: "Only a super admin can edit clients." };
   const row = {
     name: input.name,
     billing_email: input.billingEmail,
@@ -201,6 +204,7 @@ export async function saveCategoryAction(_state: FinanceActionState, formData: F
   if (!parsed.success) return validationError(parsed.error);
   const { user, organization, supabase } = await requireFinanceAdmin();
   const { id, ...input } = parsed.data;
+  if (id && organization.role !== "super_admin") return { error: "Only a super admin can edit categories." };
   const result = id
     ? await supabase.from("finance_categories").update(input)
         .eq("organization_id", organization.id).eq("id", id).select("id").maybeSingle()
@@ -220,6 +224,7 @@ export async function saveProjectAction(_state: FinanceActionState, formData: Fo
   if (!parsed.success) return validationError(parsed.error);
   const { user, organization, supabase } = await requireFinanceAdmin();
   const { id, budget, repositories, assignedUserIds, clientId, ...input } = parsed.data;
+  if (id && organization.role !== "super_admin") return { error: "Only a super admin can edit projects." };
   const row = {
     ...input,
     client_id: clientId,
@@ -260,6 +265,7 @@ export async function saveInvoiceAction(_state: FinanceActionState, formData: Fo
   if (!parsed.success) return validationError(parsed.error);
   const { organization, supabase } = await requireFinanceAdmin();
   const input = parsed.data;
+  if (input.id && organization.role !== "super_admin") return { error: "Only a super admin can edit invoices." };
   const { data: invoiceId, error } = await supabase.rpc("save_finance_draft_invoice", {
     target_org_id: organization.id,
     target_invoice_id: input.id || null,
@@ -305,6 +311,7 @@ export async function sendInvoiceAction(_state: FinanceActionState, formData: Fo
   const parsed = invoiceIdSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return validationError(parsed.error);
   const { user, organization } = await requireFinanceAdmin();
+  if (organization.role !== "super_admin") return { error: "Only a super admin can update invoices." };
   const result = await sendFinanceInvoiceEmail({
     organizationId: organization.id,
     invoiceId: parsed.data.invoiceId,
@@ -319,7 +326,8 @@ export async function sendInvoiceAction(_state: FinanceActionState, formData: Fo
 export async function markInvoicePaidAction(_state: FinanceActionState, formData: FormData): Promise<FinanceActionState> {
   const parsed = invoiceIdSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return validationError(parsed.error);
-  const { supabase } = await requireFinanceAdmin();
+  const { organization, supabase } = await requireFinanceAdmin();
+  if (organization.role !== "super_admin") return { error: "Only a super admin can update invoices." };
   const { data, error } = await supabase.rpc("mark_finance_invoice_paid", { target_invoice_id: parsed.data.invoiceId });
   if (error) return { error: `Could not mark invoice paid: ${error.message}` };
   if (!data) return { error: "This invoice is no longer available for payment." };
@@ -331,6 +339,7 @@ export async function voidInvoiceAction(_state: FinanceActionState, formData: Fo
   const parsed = invoiceIdSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return validationError(parsed.error);
   const { organization, supabase } = await requireFinanceAdmin();
+  if (organization.role !== "super_admin") return { error: "Only a super admin can update invoices." };
   const { data, error } = await supabase.from("finance_invoices").update({ status: "void" })
     .eq("organization_id", organization.id)
     .eq("id", parsed.data.invoiceId)
@@ -358,12 +367,11 @@ export async function savePayrollAction(_state: FinanceActionState, formData: Fo
     status: input.status,
     notes: input.notes,
     organization_id: organization.id,
-    created_by: user.id,
   };
   const result = id
     ? await supabase.from("finance_payroll_entries").update(row)
         .eq("organization_id", organization.id).eq("id", id).select("id").maybeSingle()
-    : await supabase.from("finance_payroll_entries").insert(row).select("id").single();
+    : await supabase.from("finance_payroll_entries").insert({ ...row, created_by: user.id }).select("id").single();
   if (result.error) return { error: `Could not save payroll entry: ${result.error.message}` };
   if (!result.data) return { error: "This payroll entry is no longer available." };
   revalidateFinance();
@@ -375,6 +383,7 @@ export async function saveBudgetAction(_state: FinanceActionState, formData: For
   if (!parsed.success) return validationError(parsed.error);
   const { user, organization, supabase } = await requireFinanceAdmin();
   const { id, planned, ...input } = parsed.data;
+  if (id && organization.role !== "super_admin") return { error: "Only a super admin can edit budgets." };
   const row = {
     name: input.name,
     category_id: input.categoryId,
@@ -400,6 +409,7 @@ export async function saveRecurringRuleAction(_state: FinanceActionState, formDa
   if (!parsed.success) return validationError(parsed.error);
   const { user, organization, supabase } = await requireFinanceAdmin();
   const { id, amount, categoryId, clientId, projectId, ...input } = parsed.data;
+  if (id && organization.role !== "super_admin") return { error: "Only a super admin can edit recurring rules." };
   const row = {
     type: input.type,
     description: input.description,
@@ -430,6 +440,7 @@ export async function setRecurringRuleActiveAction(_state: FinanceActionState, f
   }).safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return validationError(parsed.error);
   const { organization, supabase } = await requireFinanceAdmin();
+  if (organization.role !== "super_admin") return { error: "Only a super admin can edit recurring rules." };
   const { data, error } = await supabase.from("finance_recurring_rules")
     .update({ is_active: parsed.data.isActive === "true" })
     .eq("organization_id", organization.id).eq("id", parsed.data.id).select("id").maybeSingle();

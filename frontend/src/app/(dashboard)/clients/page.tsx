@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 export default async function ClientsPage() {
   const { organization, supabase } = await requireFinanceAdmin();
+  const canEdit = organization.role === "super_admin";
   const { data: clients, error } = await supabase.from("finance_clients")
     .select("id, name, billing_email, phone, address, notes, created_at")
     .eq("organization_id", organization.id).is("archived_at", null).order("name");
@@ -28,13 +29,13 @@ export default async function ClientsPage() {
             <div className="divide-y divide-slate-100">
               {clients.map((client) => <div key={client.id} className="grid gap-4 p-5 md:grid-cols-[minmax(180px,0.7fr)_minmax(0,1.3fr)]">
                 <div><p className="font-semibold text-slate-900">{client.name}</p><p className="mt-1 text-sm text-slate-500">{client.billing_email ?? "No billing email"}</p>{client.phone ? <p className="mt-1 text-xs text-slate-400">{client.phone}</p> : null}</div>
-                <details className="group"><summary className="cursor-pointer text-sm font-medium text-indigo-700">Edit client</summary><div className="mt-4"><RecordForm action={saveClientAction} submitLabel="Save client" initial={{ id: client.id, name: client.name, billingEmail: client.billing_email ?? "", phone: client.phone ?? "", address: client.address, notes: client.notes }} fields={[
+                {canEdit ? <details className="group"><summary className="cursor-pointer text-sm font-medium text-indigo-700">Edit client</summary><div className="mt-4"><RecordForm action={saveClientAction} submitLabel="Save client" initial={{ id: client.id, name: client.name, billingEmail: client.billing_email ?? "", phone: client.phone ?? "", address: client.address, notes: client.notes }} fields={[
                   { name: "name", label: "Client name", type: "text", required: true },
                   { name: "billingEmail", label: "Billing email", type: "email" },
                   { name: "phone", label: "Phone", type: "text" },
                   { name: "address", label: "Address", type: "textarea" },
                   { name: "notes", label: "Notes", type: "textarea" },
-                ]} /></div></details>
+                ]} /></div></details> : null}
               </div>)}
             </div>
           )}

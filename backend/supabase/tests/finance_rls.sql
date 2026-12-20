@@ -85,7 +85,16 @@ select set_config(
 select set_config('request.jwt.claim.sub', current_setting('oflow.test.super_admin'), true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
 do $$
+declare
+  changed_rows integer;
 begin
+  update public.finance_clients
+  set notes = 'super admin edit check'
+  where id = current_setting('oflow.test.client')::uuid;
+  get diagnostics changed_rows = row_count;
+  if changed_rows <> 1 then
+    raise exception 'Super admin could not update a finance record';
+  end if;
   if not exists (select 1 from public.transactions where organization_id = current_setting('oflow.test.org_a')::uuid) then
     raise exception 'Super admin could not read finance transactions in their org';
   end if;
@@ -108,7 +117,16 @@ select set_config(
 );
 select set_config('request.jwt.claim.sub', current_setting('oflow.test.admin'), true);
 do $$
+declare
+  changed_rows integer;
 begin
+  update public.finance_clients
+  set notes = 'admin edit should be blocked'
+  where id = current_setting('oflow.test.client')::uuid;
+  get diagnostics changed_rows = row_count;
+  if changed_rows <> 0 then
+    raise exception 'Admin was able to edit a finance record';
+  end if;
   if not exists (select 1 from public.finance_clients where id = current_setting('oflow.test.client')::uuid) then
     raise exception 'Admin could not read organization finance clients';
   end if;

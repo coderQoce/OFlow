@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { savePayrollAction } from "@/features/finance/actions";
 import { RecordForm } from "@/features/finance/record-form";
+import { PayrollEditDialog } from "@/features/finance/payroll-edit-dialog";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import { getCurrentOrganization } from "@/lib/organizations/current-organization";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -50,9 +51,11 @@ export default async function PayrollPage() {
         <div className="border-b border-slate-100 px-5 py-4"><h2 className="text-sm font-semibold text-slate-900">Payroll history</h2></div>
         {!entriesResult.data?.length ? <EmptyState title="No payroll entries" description={canManage ? "Add an entry when you are ready to track payroll." : "Your payroll records will appear here when available."} /> : (
           <div className="divide-y divide-slate-100">
-            {entriesResult.data.map((entry) => <div key={entry.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-              <div><p className="font-medium text-slate-900">{profiles.get(entry.user_id)?.full_name || profiles.get(entry.user_id)?.email || "Team member"}</p><p className="mt-1 text-sm text-slate-500">{entry.period_start} – {entry.period_end} · {entry.status}{entry.paid_on ? ` · Paid ${entry.paid_on}` : ""}</p></div>
-              <p className="font-semibold tabular-nums text-slate-900">{formatUsdMinor(entry.amount_minor)}</p>
+            {entriesResult.data.map((entry) => <div key={entry.id} className="px-5 py-4">
+              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0"><p className="font-medium text-slate-900">{profiles.get(entry.user_id)?.full_name || profiles.get(entry.user_id)?.email || "Team member"}</p><p className="mt-1 text-sm text-slate-500">{entry.period_start} – {entry.period_end} · {entry.status}{entry.paid_on ? ` · Paid ${entry.paid_on}` : ""}</p>{entry.notes ? <p className="mt-1 break-words text-sm text-slate-500">{entry.notes}</p> : null}</div>
+                <div className="flex items-center justify-between gap-4 sm:justify-end"><p className="font-semibold tabular-nums text-slate-900">{formatUsdMinor(entry.amount_minor)}</p>{canManage ? <PayrollEditDialog initial={{ id: entry.id, userId: entry.user_id, amount: (entry.amount_minor / 100).toFixed(2), periodStart: entry.period_start, periodEnd: entry.period_end, paidOn: entry.paid_on ?? "", status: entry.status, notes: entry.notes ?? "" }} fields={fields} /> : null}</div>
+              </div>
             </div>)}
           </div>
         )}

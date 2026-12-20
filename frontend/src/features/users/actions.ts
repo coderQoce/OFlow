@@ -200,6 +200,7 @@ export async function updateMemberRoleAction(
   if (parsed.state) return parsed.state;
   const { userId, role } = parsed.data as { userId: string; role: "super_admin" | "admin" | "staff" | "user" };
   const { user, organization, supabase } = await getManagerContext();
+  if (organization.role !== "super_admin") return { ...emptyState, error: "Only a super admin can edit member roles." };
   const target = await getTargetMember(supabase, organization.id, userId);
 
   if (!canManageMember(organization.role, target.role, user.id, target.user_id)) {
@@ -242,6 +243,7 @@ export async function updateMemberProfileAction(
   if (parsed.state) return parsed.state;
   const { userId, fullName } = parsed.data as { userId: string; fullName: string };
   const { user, organization, supabase } = await getManagerContext();
+  if (organization.role !== "super_admin") return { ...emptyState, error: "Only a super admin can edit member profiles." };
   const target = await getTargetMember(supabase, organization.id, userId);
 
   if (!canManageMember(organization.role, target.role, user.id, target.user_id)) {
@@ -272,6 +274,7 @@ export async function updateMemberStatusAction(
   if (parsed.state) return parsed.state;
   const { userId, status } = parsed.data as { userId: string; status: "active" | "deactivated" };
   const { user, organization, supabase } = await getManagerContext();
+  if (organization.role !== "super_admin") return { ...emptyState, error: "Only a super admin can change member access." };
   const target = await getTargetMember(supabase, organization.id, userId);
 
   if (!canManageMember(organization.role, target.role, user.id, target.user_id)) {

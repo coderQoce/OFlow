@@ -63,7 +63,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                   <p className="mt-1 text-sm text-slate-500">{clients.get(invoice.client_id) ?? "Client"} · Due {new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${invoice.due_date}T00:00:00Z`))}</p>
                 </Link>
                 <p className="text-lg font-semibold tabular-nums text-slate-900">{formatUsdMinor(invoice.total_minor)}</p>
-                <InvoiceActions id={invoice.id} status={invoice.status} />
+                <InvoiceActions id={invoice.id} status={invoice.status} canEdit={access.organization.role === "super_admin"} />
               </div>
             ))}
           </div>

@@ -2,20 +2,27 @@ import Link from "next/link";
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Plus,
   Activity,
   BriefcaseBusiness,
   FileText,
   Users,
+  CalendarDays,
+  ChevronRight,
+  Sparkles,
 } from "lucide-react";
 import { CashflowChart } from "@/features/finance/cashflow-chart";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { StatCard } from "@/components/ui/stat-card";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import { getCurrentOrganization } from "@/lib/organizations/current-organization";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { formatUsdMinor } from "@/lib/money";
+import type { Database } from "@/types/database";
+
+type FinanceSeriesRow = Database["public"]["Functions"]["get_finance_series"]["Returns"][number];
+type FinanceBalanceRow = Database["public"]["Functions"]["get_finance_available_balance"]["Returns"][number];
+type ActivitySummaryRow = Pick<Database["public"]["Tables"]["activity_logs"]["Row"], "id" | "action" | "entity_type" | "created_at">;
 
 function formatAction(action: string) {
   return action.replaceAll("_", " ");
@@ -56,17 +63,25 @@ export default async function DashboardOverviewPage() {
     average_monthly_expense_minor: string;
   } | null = null;
   let cashflow: { period: string; income_minor: string; expense_minor: string }[] = [];
+  let balance: FinanceBalanceRow | null = null;
   let projects: { id: string; name: string; status: string; linked_repo_names: string[] }[] = [];
 
   if (canViewFinance) {
-    const [overviewResult, seriesResult] = await Promise.all([
+    const [overviewResult, seriesResult, balanceResult] = await Promise.all([
       supabase.rpc("get_finance_overview", { target_org_id: organization.id, start_on: startOn, end_on: endOn }),
       supabase.rpc("get_finance_series", { target_org_id: organization.id, start_on: startOn, end_on: endOn }),
+      supabase.rpc("get_finance_available_balance", { target_org_id: organization.id }),
     ]);
     if (overviewResult.error) throw new Error(`Could not load finance overview: ${overviewResult.error.message}`);
     if (seriesResult.error) throw new Error(`Could not load cash flow: ${seriesResult.error.message}`);
+    if (balanceResult.error) throw new Error(`Could not load overall balance: ${balanceResult.error.message}`);
     finance = overviewResult.data?.[0] ?? null;
-    cashflow = (seriesResult.data ?? []).map(({ period, income_minor, expense_minor }) => ({ period, income_minor, expense_minor }));
+    balance = balanceResult.data?.[0] ?? null;
+    cashflow = (seriesResult.data ?? []).map((item: FinanceSeriesRow) => ({
+      period: item.period,
+      income_minor: item.income_minor,
+      expense_minor: item.expense_minor,
+    }));
   } else if (organization.role === "staff") {
     const { data, error } = await supabase
       .from("finance_projects")
@@ -79,51 +94,59 @@ export default async function DashboardOverviewPage() {
     projects = data ?? [];
   }
 
-  const activity = activityResult.data ?? [];
+  const activity: ActivitySummaryRow[] = activityResult.data ?? [];
+  const displayName = typeof user.user_metadata.full_name === "string" ? user.user_metadata.full_name.trim().split(" ")[0] : "there";
   return (
-    <div className="space-y-7">
-      <PageHeader eyebrow="Good to see you" title="Business overview" description={`${organization.name} · ${dateLabel}`} actions={canViewFinance ? <>
-            <Link href="/income/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700">
-              <ArrowDownLeft size={16} aria-hidden="true" /> Record income
-            </Link>
-            <Link href="/expenses/new" className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
-              <ArrowUpRight size={16} aria-hidden="true" /> Add expense
-            </Link>
-          </> : null} />
+    <div className="space-y-6 pb-6 sm:space-y-8">
+      <section className="relative overflow-hidden rounded-2xl border border-blue-100 bg-linear-to-br from-white via-white to-blue-50/70 p-5 shadow-sm sm:p-7">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 size-80 rounded-full bg-blue-200/25 blur-3xl" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/80 px-3 py-1.5 text-xs font-medium text-blue-800 shadow-sm"><Sparkles size={14} aria-hidden="true" /> Workspace overview</div>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Hi, {displayName}</h1>
+            <p className="mt-2 text-sm text-slate-500">Here’s what’s happening at <span className="font-medium text-slate-700">{organization.name}</span>.</p>
+          </div>
+          <div className="flex flex-col gap-2 min-[420px]:flex-row lg:items-center">
+            <span className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-3.5 text-sm font-medium text-slate-600"><CalendarDays size={16} className="text-slate-400" aria-hidden="true" />{dateLabel}</span>
+            {canViewFinance ? <>
+              <Link href="/income/new" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-500 px-4 text-sm font-semibold text-slate-950 shadow-sm transition hover:bg-blue-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/25"><Plus size={17} aria-hidden="true" /> Add income</Link>
+              <Link href="/expenses/new" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/15"><Plus size={17} aria-hidden="true" /> Add expense</Link>
+            </> : null}
+          </div>
+        </div>
+      </section>
 
       {canViewFinance && finance ? (
         <>
-          <section aria-label="Finance statistics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Income" value={formatUsdMinor(finance.income_minor)} description="Completed transactions · last 6 months" icon={ArrowDownLeft} tone="emerald" />
-            <StatCard label="Expenses" value={formatUsdMinor(finance.expense_minor)} description="Completed transactions · last 6 months" icon={ArrowUpRight} tone="amber" />
-            <StatCard label="Outstanding invoices" value={formatUsdMinor(finance.outstanding_minor)} description={`${formatUsdMinor(finance.overdue_minor)} overdue`} icon={FileText} tone="sky" />
-            <StatCard label="Active members" value={(memberCountResult.count ?? 0).toLocaleString()} description="People in this workspace" icon={Users} tone="indigo" />
+          <section aria-label="Finance statistics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { label: "Income", value: formatUsdMinor(finance.income_minor), note: "Received in the last 6 months", icon: ArrowDownLeft, tone: "blue" },
+              { label: "Expenses", value: formatUsdMinor(finance.expense_minor), note: "Spent in the last 6 months", icon: ArrowUpRight, tone: "amber" },
+              { label: "Outstanding invoices", value: formatUsdMinor(finance.outstanding_minor), note: `${formatUsdMinor(finance.overdue_minor)} overdue`, icon: FileText, tone: "sky" },
+              { label: "Active members", value: (memberCountResult.count ?? 0).toLocaleString(), note: "In this workspace", icon: Users, tone: "indigo" },
+            ].map(({ label, value, note, icon: Icon, tone }) => <Card key={label} className="group rounded-2xl border-slate-100 bg-white/85 p-4 shadow-[0_8px_30px_-20px_rgba(15,23,42,0.18)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:p-5">
+              <div className="flex items-center justify-between gap-3"><p className="text-sm font-medium text-slate-500">{label}</p><span className={`flex size-9 items-center justify-center rounded-xl ${tone === "blue" ? "bg-blue-50 text-blue-700" : tone === "amber" ? "bg-amber-50 text-amber-700" : tone === "sky" ? "bg-sky-50 text-sky-700" : "bg-slate-100 text-slate-700"}`}><Icon size={17} aria-hidden="true" /></span></div>
+              <p className="mt-4 truncate text-2xl font-semibold tracking-tight text-slate-950">{value}</p><p className="mt-1 text-xs text-slate-500">{note}</p>
+            </Card>)}
           </section>
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.8fr)]">
-            <Card className="p-5 sm:p-6">
-              <div className="mb-3">
-                <h2 className="text-base font-semibold text-slate-900">Cash flow</h2>
-                <p className="mt-1 text-sm text-slate-500">Income compared with expenses over the last six months</p>
-              </div>
-              <CashflowChart data={cashflow} />
-            </Card>
-            <Card className="p-5 sm:p-6">
-              <p className="text-sm font-medium text-slate-500">Average monthly spend</p>
-              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{formatUsdMinor(finance.average_monthly_expense_minor)}</p>
-              <p className="mt-1 text-sm text-slate-500">Based on the selected six-month window</p>
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <Link href="/invoices" className="rounded-xl border border-slate-200 p-4 transition hover:border-indigo-200 hover:bg-indigo-50/50">
-                  <FileText size={18} className="text-indigo-600" aria-hidden="true" />
-                  <span className="mt-3 block text-sm font-semibold text-slate-800">Invoices</span>
-                  <span className="mt-1 block text-xs text-slate-500">Create and send</span>
-                </Link>
-                <Link href="/projects" className="rounded-xl border border-slate-200 p-4 transition hover:border-indigo-200 hover:bg-indigo-50/50">
-                  <BriefcaseBusiness size={18} className="text-indigo-600" aria-hidden="true" />
-                  <span className="mt-3 block text-sm font-semibold text-slate-800">Projects</span>
-                  <span className="mt-1 block text-xs text-slate-500">Track profitability</span>
-                </Link>
-              </div>
-            </Card>
+          {balance ? <Card className="balance-card-enter relative isolate overflow-hidden border border-blue-200/70 bg-linear-to-br from-white/55 via-blue-50/30 to-white/20 text-slate-900 shadow-lg shadow-blue-950/5 backdrop-blur-2xl">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 size-80 rounded-full bg-blue-300/20 blur-3xl" />
+            <div className="p-5 sm:p-7 lg:p-8"><div className="grid gap-7 lg:grid-cols-[minmax(240px,0.85fr)_minmax(0,1.7fr)] lg:items-center">
+              <div className="min-w-0"><div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/75 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm"><span aria-hidden="true" className={`size-2 rounded-full ${BigInt(balance.balance_minor) < 0n ? "bg-rose-500" : "bg-blue-500"}`} /> Current position</div><p className={`mt-4 wrap-break-word text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl ${BigInt(balance.balance_minor) < 0n ? "text-rose-600" : "text-slate-950"}`}>{formatUsdMinor(balance.balance_minor)}</p><p className="mt-2 text-sm text-slate-500">Available after current commitments</p></div>
+              <dl className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
+                <div className="rounded-xl border border-white/80 bg-white/25 p-3.5 shadow-sm backdrop-blur-md sm:p-4"><dt className="text-xs font-medium text-slate-500">Income received</dt><dd className="mt-2 wrap-break-word text-base font-semibold tabular-nums text-blue-700 sm:text-lg">{formatUsdMinor(balance.income_minor)}</dd></div>
+                <div className="rounded-xl border border-white/80 bg-white/25 p-3.5 shadow-sm backdrop-blur-md sm:p-4"><dt className="text-xs font-medium text-slate-500">Completed expenses</dt><dd className="mt-2 wrap-break-word text-base font-semibold tabular-nums text-slate-800 sm:text-lg">−{formatUsdMinor(balance.expense_minor)}</dd></div>
+                <div className="rounded-xl border border-white/80 bg-white/25 p-3.5 shadow-sm backdrop-blur-md sm:p-4"><dt className="text-xs font-medium text-slate-500">Budget remaining</dt><dd className="mt-2 wrap-break-word text-base font-semibold tabular-nums text-slate-800 sm:text-lg">−{formatUsdMinor(balance.budget_remaining_minor)}</dd></div>
+                <div className="rounded-xl border border-white/80 bg-white/25 p-3.5 shadow-sm backdrop-blur-md sm:p-4"><dt className="text-xs font-medium text-slate-500">Planned payroll</dt><dd className="mt-2 wrap-break-word text-base font-semibold tabular-nums text-slate-800 sm:text-lg">−{formatUsdMinor(balance.planned_payroll_minor)}</dd></div>
+              </dl>
+            </div></div>
+          </Card> : null}
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.75fr)]">
+            <Card className="overflow-hidden rounded-2xl border-slate-100 bg-white/90 p-5 shadow-sm sm:p-6"><div className="mb-2 flex items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-900">Cash flow</h2><p className="mt-1 text-sm text-slate-500">Income and expenses · last six months</p></div><Link href="/analytics" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-blue-800 hover:text-blue-950">Explore <ChevronRight size={15} /></Link></div><CashflowChart data={cashflow} /></Card>
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-1">
+              <Card className="relative overflow-hidden rounded-2xl border-blue-100 bg-linear-to-br from-blue-50/80 to-white p-5 shadow-sm sm:p-6"><div aria-hidden="true" className="absolute -right-8 -top-8 size-28 rounded-full bg-blue-200/25 blur-2xl" /><div className="relative"><p className="text-sm font-medium text-slate-500">Average monthly spend</p><p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">{formatUsdMinor(finance.average_monthly_expense_minor)}</p><p className="mt-1 text-xs text-slate-500">Across the last six months</p></div></Card>
+              <div className="grid grid-cols-2 gap-3"><Link href="/invoices" className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"><span className="flex size-9 items-center justify-center rounded-xl bg-blue-50 text-blue-800"><FileText size={17} /></span><span className="mt-3 flex items-center justify-between text-sm font-semibold text-slate-800">Invoices<ChevronRight size={15} className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-700" /></span><span className="mt-1 block text-xs text-slate-500">Billing overview</span></Link><Link href="/projects" className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"><span className="flex size-9 items-center justify-center rounded-xl bg-blue-50 text-blue-800"><BriefcaseBusiness size={17} /></span><span className="mt-3 flex items-center justify-between text-sm font-semibold text-slate-800">Projects<ChevronRight size={15} className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-700" /></span><span className="mt-1 block text-xs text-slate-500">Work in progress</span></Link></div>
+            </div>
           </div>
         </>
       ) : organization.role === "staff" ? (

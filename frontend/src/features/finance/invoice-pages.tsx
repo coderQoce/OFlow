@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { InvoiceForm } from "./invoice-form";
 import { InvoiceActions } from "./invoice-actions";
@@ -8,6 +8,7 @@ import { formatUsdMinor } from "@/lib/money";
 
 export async function InvoiceEditorPage({ invoiceId }: { invoiceId?: string }) {
   const { organization, supabase } = await requireFinanceAdmin();
+  if (invoiceId && organization.role !== "super_admin") redirect("/invoices");
   const todayDate = new Date();
   const today = todayDate.toISOString().slice(0, 10);
   todayDate.setUTCDate(todayDate.getUTCDate() + 30);
@@ -52,6 +53,7 @@ export async function InvoiceEditorPage({ invoiceId }: { invoiceId?: string }) {
 
 export async function InvoiceDetailPage({ invoiceId }: { invoiceId: string }) {
   const { organization, supabase } = await requireFinanceAdmin();
+  const canEdit = organization.role === "super_admin";
   const { data: invoice, error } = await supabase.from("finance_invoices")
     .select("id, invoice_number, client_id, project_id, status, issue_date, due_date, subtotal_minor, tax_minor, total_minor, notes, paid_at")
     .eq("organization_id", organization.id).eq("id", invoiceId).maybeSingle();
@@ -78,7 +80,7 @@ export async function InvoiceDetailPage({ invoiceId }: { invoiceId: string }) {
           <p className="mt-1 text-sm text-slate-500">For {client?.name ?? "Client"} · Due {invoice.due_date}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {invoice.status === "draft" ? <Link href={`/invoices/${invoice.id}/edit`} className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Edit draft</Link> : null}
+          {canEdit && invoice.status === "draft" ? <Link href={`/invoices/${invoice.id}/edit`} className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Edit draft</Link> : null}
           <Link href={`/invoices/${invoice.id}/print`} target="_blank" className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Print / PDF</Link>
         </div>
       </div>
@@ -106,7 +108,7 @@ export async function InvoiceDetailPage({ invoiceId }: { invoiceId: string }) {
       {invoice.notes ? <Card className="p-5"><h2 className="text-sm font-semibold text-slate-900">Notes</h2><p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{invoice.notes}</p></Card> : null}
       <Card className="p-5">
         <h2 className="mb-3 text-sm font-semibold text-slate-900">Invoice actions</h2>
-        <InvoiceActions id={invoice.id} status={invoice.status} />
+        <InvoiceActions id={invoice.id} status={invoice.status} canEdit={canEdit} />
       </Card>
       <Card className="p-5">
         <h2 className="text-sm font-semibold text-slate-900">Email history</h2>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { deleteDraftInvoiceAction, markInvoicePaidAction, sendInvoiceAction, voidInvoiceAction, type FinanceActionState } from "./actions";
 
-export function InvoiceActions({ id, status }: { id: string; status: string }) {
+export function InvoiceActions({ id, status, canEdit }: { id: string; status: string; canEdit: boolean }) {
   const [sendState, sendAction, sending] = useActionState<FinanceActionState, FormData>(sendInvoiceAction, {});
   const [paidState, paidAction, markingPaid] = useActionState<FinanceActionState, FormData>(markInvoicePaidAction, {});
   const [voidState, voidAction, voiding] = useActionState<FinanceActionState, FormData>(voidInvoiceAction, {});
@@ -22,14 +22,14 @@ export function InvoiceActions({ id, status }: { id: string; status: string }) {
     <div className="flex flex-wrap items-center gap-2">
       {status === "draft" ? (
         <>
-          <form action={sendAction}><input type="hidden" name="invoiceId" value={id} /><Button type="submit" disabled={sending}>{sending ? "Sending…" : "Send invoice"}</Button></form>
+          {canEdit ? <form action={sendAction}><input type="hidden" name="invoiceId" value={id} /><Button type="submit" disabled={sending}>{sending ? "Sending…" : "Send invoice"}</Button></form> : null}
           <form action={deleteAction} onSubmit={(event) => { if (!window.confirm("Delete this draft invoice?")) event.preventDefault(); }}>
             <input type="hidden" name="invoiceId" value={id} />
             <Button type="submit" variant="secondary" disabled={deleting}>Delete draft</Button>
           </form>
         </>
       ) : null}
-      {status === "sent" || status === "overdue" ? (
+      {canEdit && (status === "sent" || status === "overdue") ? (
         <>
           <form action={paidAction} onSubmit={(event) => { if (!window.confirm("Mark this invoice paid and record the income transaction?")) event.preventDefault(); }}>
             <input type="hidden" name="invoiceId" value={id} />

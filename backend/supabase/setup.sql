@@ -1507,12 +1507,9 @@ begin
   if tg_table_name = 'transactions' then
     details := details || jsonb_build_object('change_reason', to_jsonb(new)->>'change_reason');
   end if;
-  if tg_op = 'UPDATE'
-    and tg_table_name = 'transactions'
-    and (to_jsonb(new)->>'deleted_at') is not null
-    and (to_jsonb(old)->>'deleted_at') is null then
+  if tg_op = 'UPDATE' and tg_table_name = 'transactions' and new.deleted_at is not null and old.deleted_at is null then
     change_action := 'transaction_soft_deleted';
-    details := details || jsonb_build_object('deletion_reason', to_jsonb(new)->>'deletion_reason');
+    details := details || jsonb_build_object('deletion_reason', new.deletion_reason);
   end if;
   insert into public.activity_logs (organization_id, actor_id, action, entity_type, entity_id, metadata)
   values (target_org_id, actor, change_action, tg_table_name, target_id, details);
@@ -2256,3 +2253,204 @@ grant execute on function public.get_project_finance(uuid) to authenticated;
 grant execute on function public.get_finance_revenue_by_client(uuid, date, date) to authenticated;
 grant execute on function public.get_project_finance_range(uuid, date, date) to authenticated;
 grant execute on function public.get_finance_budget_actuals(uuid) to authenticated;
+
+-- Migration: 20261220000200_safe_finance_audit_deleted_at.sql
+-- Avoid record-field errors when the shared audit trigger handles tables without soft-delete columns.
+create or replace function public.audit_finance_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  target_org_id uuid;
+  target_id uuid;
+  actor uuid;
+  change_action text;
+  details jsonb;
+  changed_fields jsonb;
+begin
+  target_org_id := coalesce(new.organization_id, old.organization_id);
+  target_id := coalesce(new.id, old.id);
+  actor := coalesce(
+    auth.uid(),
+    nullif(coalesce(to_jsonb(new)->>'created_by', to_jsonb(old)->>'created_by'), '')::uuid
+  );
+  change_action := lower(tg_table_name) || '_' || lower(tg_op);
+  if tg_op = 'UPDATE' then
+    select coalesce(jsonb_agg(new_field.key order by new_field.key), '[]'::jsonb)
+    into changed_fields
+    from jsonb_each(to_jsonb(new)) as new_field(key, value)
+    left join jsonb_each(to_jsonb(old)) as old_field(key, value) using (key)
+    where new_field.value is distinct from old_field.value
+      and new_field.key not in ('updated_at', 'change_reason');
+  else
+    select coalesce(jsonb_agg(field.key order by field.key), '[]'::jsonb)
+    into changed_fields
+    from jsonb_object_keys(case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end) as field(key)
+    where field.key not in ('updated_at', 'created_at');
+  end if;
+  details := jsonb_build_object('operation', tg_op, 'changed_fields', changed_fields);
+  if tg_table_name = 'transactions' then
+    details := details || jsonb_build_object('change_reason', to_jsonb(new)->>'change_reason');
+  end if;
+  if tg_op = 'UPDATE'
+    and tg_table_name = 'transactions'
+    and (to_jsonb(new)->>'deleted_at') is not null
+    and (to_jsonb(old)->>'deleted_at') is null then
+    change_action := 'transaction_soft_deleted';
+    details := details || jsonb_build_object('deletion_reason', to_jsonb(new)->>'deletion_reason');
+  end if;
+  insert into public.activity_logs (organization_id, actor_id, action, entity_type, entity_id, metadata)
+  values (target_org_id, actor, change_action, tg_table_name, target_id, details);
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+
+-- Migration: 20261220000300_finance_available_balance.sql
+-- Adds an all-time balance after completed expenses and outstanding commitments.
+create or replace function public.get_finance_available_balance(target_org_id uuid)
+returns table (
+  income_minor text,
+  expense_minor text,
+  budget_remaining_minor text,
+  planned_payroll_minor text,
+  balance_minor text
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with transaction_totals as (
+    select
+      coalesce(sum(txn.amount_minor) filter (where txn.type = 'income'), 0)::bigint as income_minor,
+      coalesce(sum(txn.amount_minor) filter (where txn.type = 'expense'), 0)::bigint as expense_minor
+    from public.transactions as txn
+    where txn.organization_id = target_org_id
+      and txn.status = 'completed'
+      and txn.deleted_at is null
+  ), budget_commitments as (
+    select coalesce(sum(greatest(budget.planned_minor - coalesce(actuals.amount_minor, 0), 0)), 0)::bigint as remaining_minor
+    from public.finance_budgets as budget
+    left join lateral (
+      select sum(txn.amount_minor)::bigint as amount_minor
+      from public.transactions as txn
+      where txn.organization_id = budget.organization_id
+        and txn.type = 'expense'
+        and txn.status = 'completed'
+        and txn.deleted_at is null
+        and txn.occurred_on between budget.period_start and budget.period_end
+        and (budget.category_id is null or txn.category_id = budget.category_id)
+    ) as actuals on true
+    where budget.organization_id = target_org_id
+      and budget.period_end >= current_date
+  ), payroll_commitments as (
+    select coalesce(sum(payroll.amount_minor), 0)::bigint as planned_minor
+    from public.finance_payroll_entries as payroll
+    where payroll.organization_id = target_org_id
+      and payroll.status = 'planned'
+  )
+  select
+    totals.income_minor::text,
+    totals.expense_minor::text,
+    budgets.remaining_minor::text,
+    payroll.planned_minor::text,
+    (totals.income_minor - totals.expense_minor - budgets.remaining_minor - payroll.planned_minor)::text
+  from transaction_totals as totals
+  cross join budget_commitments as budgets
+  cross join payroll_commitments as payroll
+  where public.has_finance_admin(target_org_id);
+$$;
+
+revoke all on function public.get_finance_available_balance(uuid) from public;
+grant execute on function public.get_finance_available_balance(uuid) to authenticated;
+
+-- Migration: 20261220000400_super_admin_edit_restrictions.sql
+-- Restrict row updates across workspace and finance records to super admins.
+-- Admins retain normal reads, inserts, and deletes. Record updates are super-admin only.
+drop policy if exists business_records_super_admin_updates on public.business_records;
+create policy business_records_super_admin_updates
+on public.business_records as restrictive for update to authenticated
+using (public.has_org_role(organization_id, array['super_admin']::public.organization_role[]))
+with check (public.has_org_role(organization_id, array['super_admin']::public.organization_role[]));
+drop policy if exists organization_members_super_admin_updates on public.organization_members;
+create policy organization_members_super_admin_updates
+on public.organization_members as restrictive for update to authenticated
+using (public.has_org_role(organization_id, array['super_admin']::public.organization_role[]))
+with check (public.has_org_role(organization_id, array['super_admin']::public.organization_role[]));
+drop policy if exists profiles_self_or_super_admin_updates on public.profiles;
+create policy profiles_self_or_super_admin_updates
+on public.profiles as restrictive for update to authenticated
+using (
+  exists (
+    select 1 from public.organization_members as target
+    where target.user_id = profiles.user_id
+      and public.has_org_role(target.organization_id, array['super_admin']::public.organization_role[])
+  )
+)
+with check (
+  exists (
+    select 1 from public.organization_members as target
+    where target.user_id = profiles.user_id
+      and public.has_org_role(target.organization_id, array['super_admin']::public.organization_role[])
+  )
+);
+drop policy if exists transactions_super_admin_updates on public.transactions;
+create policy transactions_super_admin_updates
+on public.transactions as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));
+drop policy if exists finance_categories_super_admin_updates on public.finance_categories;
+create policy finance_categories_super_admin_updates
+on public.finance_categories as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));
+drop policy if exists finance_clients_super_admin_updates on public.finance_clients;
+create policy finance_clients_super_admin_updates
+on public.finance_clients as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));
+drop policy if exists finance_projects_super_admin_updates on public.finance_projects;
+create policy finance_projects_super_admin_updates
+on public.finance_projects as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));
+drop policy if exists finance_project_members_super_admin_updates on public.finance_project_members;
+create policy finance_project_members_super_admin_updates
+on public.finance_project_members as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));
+drop policy if exists finance_invoices_super_admin_updates on public.finance_invoices;
+create policy finance_invoices_super_admin_updates
+on public.finance_invoices as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));
+drop policy if exists finance_invoice_items_super_admin_updates on public.finance_invoice_items;
+create policy finance_invoice_items_super_admin_updates
+on public.finance_invoice_items as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));
+drop policy if exists finance_invoice_emails_super_admin_updates on public.finance_invoice_emails;
+create policy finance_invoice_emails_super_admin_updates
+on public.finance_invoice_emails as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));
+drop policy if exists finance_payroll_entries_super_admin_updates on public.finance_payroll_entries;
+create policy finance_payroll_entries_super_admin_updates
+on public.finance_payroll_entries as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));
+drop policy if exists finance_budgets_super_admin_updates on public.finance_budgets;
+create policy finance_budgets_super_admin_updates
+on public.finance_budgets as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));
+drop policy if exists finance_recurring_rules_super_admin_updates on public.finance_recurring_rules;
+create policy finance_recurring_rules_super_admin_updates
+on public.finance_recurring_rules as restrictive for update to authenticated
+using (public.has_finance_super_admin(organization_id))
+with check (public.has_finance_super_admin(organization_id));

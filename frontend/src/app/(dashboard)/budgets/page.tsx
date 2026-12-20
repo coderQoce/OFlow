@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 export default async function BudgetsPage() {
   const { organization, supabase } = await requireFinanceAdmin();
+  const canEdit = organization.role === "super_admin";
   const [categoriesResult, budgetsResult] = await Promise.all([
     supabase.from("finance_categories").select("id, name").eq("organization_id", organization.id).eq("type", "expense").order("name"),
     supabase.rpc("get_finance_budget_actuals", { target_org_id: organization.id }),
@@ -46,7 +47,7 @@ export default async function BudgetsPage() {
               <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{budget.name}</h2><p className="mt-1 text-xs text-slate-500">{budget.category_name ?? "All expense categories"} · {budget.period_start} – {budget.period_end}</p></div><span className="text-xs font-medium text-slate-500">{percentage.toFixed(1)}%</span></div>
               <div className="mt-5 grid grid-cols-2 gap-3"><div><p className="text-xs text-slate-500">Actual</p><p className="mt-1 font-semibold text-slate-900">{formatUsdMinor(budget.actual_minor)}</p></div><div className="text-right"><p className="text-xs text-slate-500">Planned</p><p className="mt-1 font-semibold text-slate-900">{formatUsdMinor(budget.planned_minor)}</p></div></div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${percentage > 100 ? "bg-rose-500" : "bg-indigo-500"}`} style={{ width: `${bounded}%` }} /></div>
-              <details className="mt-4"><summary className="cursor-pointer text-sm font-medium text-indigo-700">Edit budget</summary><div className="mt-4"><RecordForm action={saveBudgetAction} initial={initial} fields={fields} submitLabel="Save budget" /></div></details>
+              {canEdit ? <details className="mt-4"><summary className="cursor-pointer text-sm font-medium text-indigo-700">Edit budget</summary><div className="mt-4"><RecordForm action={saveBudgetAction} initial={initial} fields={fields} submitLabel="Save budget" /></div></details> : null}
             </Card>;
           })}
         </div>
