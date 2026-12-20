@@ -4,6 +4,7 @@ import { saveBudgetAction } from "@/features/finance/actions";
 import { RecordForm } from "@/features/finance/record-form";
 import { requireFinanceAdmin } from "@/features/finance/permissions";
 import { formatUsdMinor } from "@/lib/money";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function BudgetsPage() {
   const { organization, supabase } = await requireFinanceAdmin();
@@ -24,7 +25,7 @@ export default async function BudgetsPage() {
 
   return (
     <div className="space-y-6">
-      <header><p className="text-sm font-medium text-indigo-600">Finance</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Budgets</h1><p className="mt-1 text-sm text-slate-500">Compare planned spending with completed expenses, calculated in the database.</p></header>
+      <PageHeader eyebrow="Finance" title="Budgets" description="Compare planned spending with completed expenses, calculated in the database." />
       <Card className="p-5"><h2 className="mb-4 text-sm font-semibold text-slate-900">Create a budget</h2><RecordForm action={saveBudgetAction} fields={fields} submitLabel="Add budget" /></Card>
       {!budgetsResult.data?.length ? <Card><EmptyState title="No budgets yet" description="Create a budget to compare planned and actual spending." /></Card> : (
         <div className="grid gap-4 md:grid-cols-2">

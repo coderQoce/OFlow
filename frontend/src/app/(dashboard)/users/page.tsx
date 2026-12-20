@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { z } from "zod";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormError } from "@/components/ui/form-error";
 import { requireCurrentUser } from "@/lib/auth/current-user";
@@ -84,11 +85,7 @@ export default async function UsersPage({ searchParams }: { searchParams: UserSe
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-sm font-medium text-indigo-600">Workspace administration</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">Users</h1>
-        <p className="mt-1 text-sm text-slate-500">Manage access and roles for {organization.name}.</p>
-      </div>
+      <PageHeader eyebrow="Workspace administration" title="Users" description={`Manage access and roles for ${organization.name}.`} />
       {notice ? <FormError success={notice} /> : null}
 
       <Card className="p-5 sm:p-6">

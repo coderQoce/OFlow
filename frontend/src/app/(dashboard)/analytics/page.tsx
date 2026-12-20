@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ArrowDownLeft, ArrowUpRight, FileText, Flame, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { AnalyticsBreakdowns } from "@/features/finance/analytics-charts";
 import { CashflowChart } from "@/features/finance/cashflow-chart";
@@ -54,14 +55,11 @@ export default async function AnalyticsPage({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><p className="text-sm font-medium text-indigo-600">Finance</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">Analytics</h1><p className="mt-1 text-sm text-slate-500">A database-aggregated view of revenue, spend, and project performance.</p></div>
-        <form method="get" className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3">
+      <PageHeader eyebrow="Finance" title="Analytics" description="A database-aggregated view of revenue, spend, and project performance." actions={<form method="get" className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3">
           <label className="text-xs font-medium text-slate-500">From<input type="date" name="from" defaultValue={startOn} className="mt-1 block h-9 rounded-lg border border-slate-200 px-2 text-sm text-slate-700" /></label>
           <label className="text-xs font-medium text-slate-500">To<input type="date" name="to" defaultValue={endOn} className="mt-1 block h-9 rounded-lg border border-slate-200 px-2 text-sm text-slate-700" /></label>
           <button type="submit" className="h-9 rounded-lg bg-slate-900 px-3 text-sm font-medium text-white">Apply</button>
-        </form>
-      </header>
+        </form>} />
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Income" value={formatUsdMinor(overview.income_minor)} description="Completed transactions in range" icon={ArrowDownLeft} tone="emerald" />
         <StatCard label="Expenses" value={formatUsdMinor(overview.expense_minor)} description="Completed transactions in range" icon={ArrowUpRight} tone="amber" />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Plus, BriefcaseBusiness } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProjectForm } from "@/features/finance/project-form";
 import { requireCurrentUser } from "@/lib/auth/current-user";
@@ -39,10 +40,7 @@ export default async function ProjectsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><p className="text-sm font-medium text-indigo-600">Workspace</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Projects</h1><p className="mt-1 text-sm text-slate-500">See delivery progress, financial performance, and linked engineering activity.</p></div>
-        {canManage ? <a href="#project-form" className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"><Plus size={16} /> New project</a> : null}
-      </header>
+      <PageHeader eyebrow="Workspace" title="Projects" description="See delivery progress, financial performance, and linked engineering activity." actions={canManage ? <a href="#project-form" className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"><Plus size={16} /> New project</a> : null} />
       {canManage ? <Card id="project-form" className="p-5 sm:p-6">
         <h2 className="mb-4 text-sm font-semibold text-slate-900">Create a project</h2>
         <ProjectForm clients={clientsResult.data ?? []} members={memberOptions} />

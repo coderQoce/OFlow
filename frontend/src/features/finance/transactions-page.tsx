@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { TransactionForm } from "./transaction-form";
 import { TransactionTable } from "./transaction-table";
 import { listTransactions } from "./transactions-query";
@@ -27,20 +27,9 @@ export async function TransactionsPage({ type, searchParams }: Props) {
     if (error) throw new Error(`Could not load finance ${label}: ${error.message}`);
   }
   const income = type === "income";
-  const Icon = income ? ArrowDownLeft : ArrowUpRight;
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <div className={`mb-3 inline-flex size-10 items-center justify-center rounded-xl ${income ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
-            <Icon size={20} aria-hidden="true" />
-          </div>
-          <p className="text-sm font-medium text-indigo-600">Finance</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{income ? "Income" : "Expenses"}</h1>
-          <p className="mt-1 text-sm text-slate-500">{income ? "Track revenue, client payments, and incoming funds." : "Review operating costs and project spending."}</p>
-        </div>
-        <Link href="/invoices" className="text-sm font-medium text-indigo-700 hover:text-indigo-900">View invoices →</Link>
-      </div>
+      <PageHeader eyebrow={income ? "Income" : "Expenses"} title={income ? "Income" : "Expenses"} description={income ? "Track revenue, client payments, and incoming funds." : "Review operating costs and project spending."} actions={<Link href="/invoices" className="text-sm font-medium text-indigo-700 hover:text-indigo-900">View invoices →</Link>} />
       <TransactionTable
         type={type}
         rows={result.rows}

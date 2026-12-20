@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InvoiceActions } from "@/features/finance/invoice-actions";
 import { requireFinanceAdmin } from "@/features/finance/permissions";
@@ -33,14 +34,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm font-medium text-indigo-600">Finance</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">Invoices</h1>
-          <p className="mt-1 text-sm text-slate-500">Prepare client invoices, track payments, and send PDF copies by email.</p>
-        </div>
-        <Link href="/invoices/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"><Plus size={16} /> New invoice</Link>
-      </div>
+      <PageHeader eyebrow="Finance" title="Invoices" description="Prepare client invoices, track payments, and send PDF copies by email." actions={<Link href="/invoices/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"><Plus size={16} /> New invoice</Link>} />
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <form method="get" className="flex flex-wrap gap-2">

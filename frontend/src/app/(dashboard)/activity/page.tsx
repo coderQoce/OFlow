@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { z } from "zod";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import { getCurrentOrganization } from "@/lib/organizations/current-organization";
@@ -53,17 +54,10 @@ export default async function ActivityPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm font-medium text-indigo-600">Workspace history</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">Activity</h1>
-          <p className="mt-1 text-sm text-slate-500">A record of changes visible to your role.</p>
-        </div>
-        <form method="get" className="flex gap-2">
+      <PageHeader eyebrow="Workspace history" title="Activity" description="A record of changes visible to your role." actions={<form method="get" className="flex gap-2">
           <input name="q" defaultValue={q} placeholder="Filter action" aria-label="Filter by action" className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-500" />
           <button type="submit" className="h-10 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-700">Filter</button>
-        </form>
-      </div>
+        </form>} />
 
       <Card className="overflow-hidden">
         <div className="border-b border-slate-100 px-5 py-4 sm:px-6">

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { CashflowChart } from "@/features/finance/cashflow-chart";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatCard } from "@/components/ui/stat-card";
 import { requireCurrentUser } from "@/lib/auth/current-user";
@@ -81,23 +82,14 @@ export default async function DashboardOverviewPage() {
   const activity = activityResult.data ?? [];
   return (
     <div className="space-y-7">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm font-medium text-indigo-600">Good to see you</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">Business overview</h1>
-          <p className="mt-1 text-sm text-slate-500">{organization.name} · {dateLabel}</p>
-        </div>
-        {canViewFinance ? (
-          <div className="flex flex-wrap gap-2">
+      <PageHeader eyebrow="Good to see you" title="Business overview" description={`${organization.name} · ${dateLabel}`} actions={canViewFinance ? <>
             <Link href="/income/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700">
               <ArrowDownLeft size={16} aria-hidden="true" /> Record income
             </Link>
             <Link href="/expenses/new" className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
               <ArrowUpRight size={16} aria-hidden="true" /> Add expense
             </Link>
-          </div>
-        ) : null}
-      </div>
+          </> : null} />
 
       {canViewFinance && finance ? (
         <>
