@@ -38,9 +38,5 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^4.1.12"
-  },
-  "optionalDependencies": {
-    "@tailwindcss/oxide-linux-x64-gnu": "^4.3.5",
-    "lightningcss-linux-x64-gnu": "^1.33.0"
   }
 }
