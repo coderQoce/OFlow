@@ -8,6 +8,7 @@ describe("authentication schemas", () => {
       organizationName: "  Northstar Studio ",
       email: "  alex@example.com ",
       password: "strong-password-123",
+      confirmPassword: "strong-password-123",
     });
 
     expect(result.success).toBe(true);
@@ -23,9 +24,27 @@ describe("authentication schemas", () => {
       organizationName: "Northstar Studio",
       email: "not-an-email",
       password: "short",
+      confirmPassword: "short",
     });
 
     expect(result.success).toBe(false);
+  });
+
+  it("rejects mismatched registration passwords and overlong fields", () => {
+    expect(registerSchema.safeParse({
+      fullName: "Alex Morgan",
+      organizationName: "Northstar Studio",
+      email: "alex@example.com",
+      password: "a-good-passphrase-123",
+      confirmPassword: "a-different-passphrase-123",
+    }).success).toBe(false);
+    expect(registerSchema.safeParse({
+      fullName: "A".repeat(101),
+      organizationName: "Northstar Studio",
+      email: "alex@example.com",
+      password: "a-good-passphrase-123",
+      confirmPassword: "a-good-passphrase-123",
+    }).success).toBe(false);
   });
 
   it("requires reset passwords to match", () => {

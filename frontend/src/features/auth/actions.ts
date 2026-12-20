@@ -88,6 +88,7 @@ export async function registerAction(
     password: string;
     fullName: string;
     organizationName: string;
+    confirmPassword: string;
   };
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase.auth.signUp({

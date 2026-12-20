@@ -99,7 +99,13 @@ export async function TransactionEditorPage({ type, id }: { type: "income" | "ex
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{initial ? "Edit transaction" : `Add ${type}`}</h1>
         <p className="mt-1 text-sm text-slate-500">Amounts are stored as exact USD cents.</p>
       </div>
-      <Card><TransactionForm type={type} categories={categoriesResult.data ?? []} clients={clientsResult.data ?? []} projects={projectsResult.data ?? []} today={today} initial={initial} /></Card>
+      <Card className="overflow-hidden">
+        <div className="border-b border-slate-100 bg-white px-5 py-4 sm:px-7">
+          <h2 className="text-sm font-semibold text-slate-900">Transaction details</h2>
+          <p className="mt-1 text-sm text-slate-500">Add the amount and date, then connect it to a category, client, or project.</p>
+        </div>
+        <div className="p-5 sm:p-7"><TransactionForm type={type} categories={categoriesResult.data ?? []} clients={clientsResult.data ?? []} projects={projectsResult.data ?? []} today={today} initial={initial} /></div>
+      </Card>
     </div>
   );
 }

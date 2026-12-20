@@ -51,19 +51,24 @@ export function RegisterForm() {
     <form action={action} className="space-y-4">
       <div>
         <Label htmlFor="fullName">Your name</Label>
-        <Input id="fullName" name="fullName" autoComplete="name" required error={state.fieldErrors.fullName} />
+        <Input id="fullName" name="fullName" autoComplete="name" minLength={2} maxLength={100} required error={state.fieldErrors.fullName} />
       </div>
       <div>
         <Label htmlFor="organizationName">Business name</Label>
-        <Input id="organizationName" name="organizationName" autoComplete="organization" required error={state.fieldErrors.organizationName} />
+        <Input id="organizationName" name="organizationName" autoComplete="organization" minLength={2} maxLength={120} required error={state.fieldErrors.organizationName} />
       </div>
       <div>
         <Label htmlFor="email">Work email</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" required error={state.fieldErrors.email} />
+        <Input id="email" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} required error={state.fieldErrors.email} />
       </div>
       <div>
         <Label htmlFor="password">Password</Label>
-        <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required error={state.fieldErrors.password} />
+        <Input id="password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required error={state.fieldErrors.password} />
+        <p className="mt-1.5 text-xs leading-5 text-slate-500">Use 12–128 characters. A memorable passphrase works well.</p>
+      </div>
+      <div>
+        <Label htmlFor="confirmPassword">Confirm password</Label>
+        <Input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required error={state.fieldErrors.confirmPassword} />
       </div>
       <FormError message={state.error} success={state.success} />
       <SubmitButton pendingText="Creating account...">Create account</SubmitButton>
