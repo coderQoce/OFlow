@@ -1507,9 +1507,12 @@ begin
   if tg_table_name = 'transactions' then
     details := details || jsonb_build_object('change_reason', to_jsonb(new)->>'change_reason');
   end if;
-  if tg_op = 'UPDATE' and tg_table_name = 'transactions' and new.deleted_at is not null and old.deleted_at is null then
+  if tg_op = 'UPDATE'
+    and tg_table_name = 'transactions'
+    and (to_jsonb(new)->>'deleted_at') is not null
+    and (to_jsonb(old)->>'deleted_at') is null then
     change_action := 'transaction_soft_deleted';
-    details := details || jsonb_build_object('deletion_reason', new.deletion_reason);
+    details := details || jsonb_build_object('deletion_reason', to_jsonb(new)->>'deletion_reason');
   end if;
   insert into public.activity_logs (organization_id, actor_id, action, entity_type, entity_id, metadata)
   values (target_org_id, actor, change_action, tg_table_name, target_id, details);
