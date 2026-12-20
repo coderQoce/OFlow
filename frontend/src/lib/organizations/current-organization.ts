@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { OrganizationRole } from "@/types/database";
@@ -10,7 +11,7 @@ export type CurrentOrganization = {
   user: User;
 };
 
-export async function getCurrentOrganization(user: User): Promise<CurrentOrganization | null> {
+export const getCurrentOrganization = cache(async function getCurrentOrganization(user: User): Promise<CurrentOrganization | null> {
   const supabase = await createServerSupabaseClient();
   const { data: membership, error: membershipError } = await supabase
     .from("organization_members")
@@ -37,4 +38,4 @@ export async function getCurrentOrganization(user: User): Promise<CurrentOrganiz
   }
 
   return { ...organization, role: membership.role, user };
-}
+});

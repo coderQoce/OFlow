@@ -3,7 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
 import { isInvalidSupabaseSessionError } from "./session-errors";
 
-const protectedPrefixes = ["/dashboard", "/users", "/analytics", "/activity", "/settings"];
 const authPaths = ["/login", "/register", "/forgot-password"];
 
 function isConfigured() {
@@ -14,6 +13,11 @@ function isConfigured() {
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const pathname = request.nextUrl.pathname;
+
+  // Protected application routes verify the user in the dashboard server layout.
+  // Keep the proxy's remote auth lookup only for auth-page redirects.
+  if (!authPaths.includes(pathname)) return response;
 
   if (!isConfigured()) {
     return response;
@@ -48,18 +52,7 @@ export async function updateSession(request: NextRequest) {
     currentUser = null;
   }
 
-  const pathname = request.nextUrl.pathname;
-  const isProtected = protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
-  const isAuthPage = authPaths.includes(pathname);
-
-  if (isProtected && !currentUser) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    loginUrl.searchParams.set("next", pathname);
-    return redirectWithCookies(loginUrl, response);
-  }
-
-  if (isAuthPage && currentUser) {
+  if (currentUser) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = "/dashboard";
     dashboardUrl.search = "";
