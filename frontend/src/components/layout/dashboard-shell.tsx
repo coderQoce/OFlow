@@ -85,7 +85,7 @@ export function DashboardShell({ children, organization, user, notifications, un
             </span>
           )}
         </div>
-        <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3 py-5">
+        <nav aria-label="Main navigation" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-5">
           {!collapsed ? <p className="mb-3 px-3 text-[10px] font-semibold tracking-[0.16em] text-slate-400 uppercase">Workspace</p> : null}
           {navigationItems.filter((item) => item.roles.includes(organization.role)).map(({ label, href, icon: Icon }) => {
             const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
@@ -147,7 +147,7 @@ export function DashboardShell({ children, organization, user, notifications, un
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="mx-auto w-full max-w-360 px-4 py-7 sm:px-7 lg:px-9"
+          className="mx-auto w-full min-w-0 max-w-360 px-3 py-5 sm:px-7 sm:py-7 lg:px-9"
         >
           {children}
         </motion.main>

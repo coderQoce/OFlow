@@ -55,7 +55,7 @@ export default async function RecurringPage() {
               return <div key={rule.id} className="grid gap-3 p-5 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
                 <div><p className="font-medium text-slate-900">{rule.description}</p><p className="mt-1 text-sm capitalize text-slate-500">{rule.type} · {rule.cadence} · Next {rule.next_run_on}</p><p className="mt-1 text-sm font-semibold text-slate-700">{formatUsdMinor(rule.amount_minor)}</p></div>
                 <span className={`w-fit rounded-full px-2.5 py-1 text-xs ${rule.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{rule.is_active ? "Active" : "Paused"}</span>
-                {canEdit ? <div className="flex items-center gap-4"><RecurringRuleToggle id={rule.id} active={rule.is_active} /><details><summary className="cursor-pointer text-sm font-medium text-indigo-700">Edit</summary><div className="mt-3 min-w-72"><RecordForm action={saveRecurringRuleAction} initial={initial} fields={fields} submitLabel="Save changes" /></div></details></div> : null}
+                {canEdit ? <div className="flex min-w-0 flex-wrap items-center gap-4"><RecurringRuleToggle id={rule.id} active={rule.is_active} /><details className="min-w-0 flex-1"><summary className="cursor-pointer text-sm font-medium text-indigo-700">Edit</summary><div className="mt-3 w-full max-w-sm"><RecordForm action={saveRecurringRuleAction} initial={initial} fields={fields} submitLabel="Save changes" /></div></details></div> : null}
               </div>;
             })}
           </div>
